@@ -3,7 +3,7 @@
 #include <glm/glm/vec2.hpp>
 #include <glm/glm/vec3.hpp> // glm::vec3
 #include <glm/glm/vec4.hpp>
-
+#include <vector>
 struct Vertex {
     glm::vec3 position; // 3floats 96bits 12 bytes
     glm::vec4 color; // 4 floats - 16bytes

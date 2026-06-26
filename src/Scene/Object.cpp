@@ -1,6 +1,11 @@
 #include <Core/Scene/Object.hpp>
 using namespace std;
 using namespace glm; 
+
+/**
+ * Color
+ * 
+ */
 int Color::HexadecimalToDecimal(string hex) {
 	int hexLength = hex.length();
 	double dec = 0;
@@ -62,31 +67,64 @@ vec4 Color::convertFromASCII(string ascii){
     }
 }
 
+/**
+ * Object 
+ * 
+ */
 
+glm::mat4 Object::getModelMatrix()
+{
+    if (state == DIRTY) 
+    {
+        glm::mat4 transform = glm::mat4(1.0f); 
+        
+        //translate 
+        transform = glm::translate(transform, position);
 
-void Shape2D::setColor(const string &c){
-    this->color = (Color::convertFromASCII(c)); 
+        //rotation 
+        transform = glm::rotate(transform, glm::radians(rotation.x), glm::vec3(1.0f, 0.0f, 0.0f));
+        transform = glm::rotate(transform, glm::radians(rotation.y), glm::vec3(0.0f, 1.0f, 0.0f));
+        transform = glm::rotate(transform, glm::radians(rotation.z), glm::vec3(1.0f, 0.0f, 1.0f));
+
+        //scale 
+        transform = glm::scale(transform, scale); 
+
+        modelMatrix = transform; 
+        state = CLEAN; 
+    }
+    return modelMatrix; 
 }
 
-bool Shape2D::isStatic(){ 
-    return this->static_state; 
+ /**
+ * @returns void 
+ * @param vec of glm::vec2 texture coordinates, starting from bottom left
+ * in place modify the mesh vertices object, per vertice - contains one vec2 component 
+ */
+void Object::setTextureCoordinates(vector<glm::vec2>& coords)
+{   
+    // use min amount between vertices count and provided coords to ensure no out of bounds 
+    size_t count = std::min(this->mesh.vertices.size(), coords.size()); 
+
+    for (size_t i =0; i <count; ++i)
+    {
+        this->mesh.vertices[i].texcoord = coords[i];
+    }
 }
 
-float Square::getWidth(){
-    return this->width; 
-}
+void Object::setColor(const string &c){this->color = (Color::convertFromASCII(c)); }
+/**
+ * Shape2D 
+ */
 
-float Square::getHeight(){
-    return this->height; 
-}
 
-float Square::getArea() {
-    return (this->getWidth() * this->getHeight()); 
-}
-
-float Square::getPerimeter(){ 
-    return (2.0*this->getWidth() + 2.0*this->getHeight()); 
-}
+/**
+ * Square
+ * 
+ */
+float Square::getWidth(){return this->width; }
+float Square::getHeight(){return this->height; }
+float Square::getArea() {return (this->getWidth() * this->getHeight()); }
+float Square::getPerimeter(){ return (2.0*this->getWidth() + 2.0*this->getHeight()); }
 
 Mesh Square::generateMesh(){
    Mesh mesh; 
@@ -104,10 +142,10 @@ Mesh Square::generateMesh(){
     * (-w,-h)  (w, -h)
     */
    mesh.vertices = {
-    {vec3(-w/2, -h/2, 0.0f), color, vec2(0,0)},
-    {vec3( w/2, -h/2, 0.0f), color, vec2(1,0)},
-    {vec3(w/2,  h/2, 0.0f),  color, vec2(1,1)},
-    {vec3(-w/2,  h/2, 0.0f), color, vec2(0,1)}
+    {vec3(-w, -h, 0.0f), color, vec2(0,0)},
+    {vec3( w, -h, 0.0f), color, vec2(1,0)},
+    {vec3(w,  h, 0.0f),  color, vec2(1,1)},
+    {vec3(-w,  h, 0.0f), color, vec2(0,1)}
     };
    mesh.indices = { 
     0,1,2, 
@@ -117,34 +155,45 @@ Mesh Square::generateMesh(){
 }
 
 
-float Circle::getRadius(){
-    return this->radius; 
-}
+/**
+ * Circle
+ */
 
-float Circle::getArea(){ 
-    return (pow(this->getRadius(),2) * pi<float>());
-}
-
-float Circle::getPerimeter() {
-    return 2.0* (this->getRadius()* pi<float>()); 
-}
+float Circle::getRadius(){return this->radius; }
+float Circle::getArea(){ return (pow(this->getRadius(),2) * pi<float>());}
+float Circle::getPerimeter() {return 2.0* (this->getRadius()* pi<float>()); }
 
 Mesh Circle::generateMesh(){
     Mesh mesh; 
-    // cx,cy, 
-    mesh.vertices.emplace_back(
-        vec3(getPosition().x, getPosition().y, 0.0f), color, texcoord);
+    mesh.vertices.reserve(this->faces + 1);
+
+    // Center point vertex
+    mesh.vertices.emplace_back(glm::vec3(0.0f), color, texcoord);
    
-    for (int start = 0; start < this->faces; start++){
-        float theta = 2.0f * pi<float>() * start / this->faces; 
+    for (int start = 0; start < this->faces; start++) {
+        float theta = 2.0f * glm::pi<float>() * start / this->faces; 
         float x = this->radius * cosf(theta); 
         float y = this->radius * sinf(theta); 
-        mesh.vertices.emplace_back(
-            vec3(getPosition().x + x, getPosition().y + y, 0.0f),color, texcoord);
+        
+        mesh.vertices.emplace_back(glm::vec3(x, y, 0.0f), color, texcoord);
     }
 
-    return mesh; 
+    // Generate indices for the fan layout
+    mesh.indices.reserve(this->faces * 3);
+    for (int i = 1; i <= this->faces; i++) {
+        mesh.indices.push_back(0);
+        mesh.indices.push_back(i);
+        mesh.indices.push_back((i % this->faces) + 1);
+    }
+
+    return mesh;
 }
+
+
+/**
+ * Triangle
+ * 
+ */
 
 float Triangle::getArea()
 {
@@ -181,4 +230,68 @@ Mesh Triangle::generateMesh()
         0,1,2
     }; 
     return mesh;
+}
+
+Mesh Cube::generateMesh()
+{
+    Mesh mesh; 
+    mesh.vertices.reserve(20); 
+    mesh.indices.reserve(20); 
+    mesh.vertices = {
+        // Back Face (Positions, Color, TexCoords)
+        { glm::vec3( 0.5f, -0.5f, -0.5f), color, glm::vec2(1.0f, 0.0f) },
+        { glm::vec3(-0.5f, -0.5f, -0.5f), color, glm::vec2(0.0f, 0.0f) },
+        { glm::vec3( 0.5f,  0.5f, -0.5f), color, glm::vec2(1.0f, 1.0f) },
+        { glm::vec3( 0.5f,  0.5f, -0.5f), color, glm::vec2(1.0f, 1.0f) },
+        { glm::vec3(-0.5f,  0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) },
+        { glm::vec3(-0.5f, -0.5f, -0.5f), color, glm::vec2(0.0f, 0.0f) },
+
+        // Front Face
+        { glm::vec3(-0.5f, -0.5f,  0.5f), color, glm::vec2(0.0f, 0.0f) },
+        { glm::vec3( 0.5f, -0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+        { glm::vec3( 0.5f,  0.5f,  0.5f), color, glm::vec2(1.0f, 1.0f) },
+        { glm::vec3( 0.5f,  0.5f,  0.5f), color, glm::vec2(1.0f, 1.0f) },
+        { glm::vec3(-0.5f,  0.5f,  0.5f), color, glm::vec2(0.0f, 1.0f) },
+        { glm::vec3(-0.5f, -0.5f,  0.5f), color, glm::vec2(0.0f, 0.0f) },
+
+        // Left Face
+        { glm::vec3(-0.5f,  0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+        { glm::vec3(-0.5f,  0.5f, -0.5f), color, glm::vec2(1.0f, 1.0f) },
+        { glm::vec3(-0.5f, -0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) },
+        { glm::vec3(-0.5f, -0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) },
+        { glm::vec3(-0.5f, -0.5f,  0.5f), color, glm::vec2(0.0f, 0.0f) },
+        { glm::vec3(-0.5f,  0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+
+        // Right Face
+        { glm::vec3( 0.5f,  0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+        { glm::vec3( 0.5f,  0.5f, -0.5f), color, glm::vec2(1.0f, 1.0f) },
+        { glm::vec3( 0.5f, -0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) },
+        { glm::vec3( 0.5f, -0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) },
+        { glm::vec3( 0.5f, -0.5f,  0.5f), color, glm::vec2(0.0f, 0.0f) },
+        { glm::vec3( 0.5f,  0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+
+        // Bottom Face
+        { glm::vec3(-0.5f, -0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) },
+        { glm::vec3( 0.5f, -0.5f, -0.5f), color, glm::vec2(1.0f, 1.0f) },
+        { glm::vec3( 0.5f, -0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+        { glm::vec3( 0.5f, -0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+        { glm::vec3(-0.5f, -0.5f,  0.5f), color, glm::vec2(0.0f, 0.0f) },
+        { glm::vec3(-0.5f, -0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) },
+
+        // Top Face
+        { glm::vec3(-0.5f,  0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) },
+        { glm::vec3( 0.5f,  0.5f, -0.5f), color, glm::vec2(1.0f, 1.0f) },
+        { glm::vec3( 0.5f,  0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+        { glm::vec3( 0.5f,  0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+        { glm::vec3(-0.5f,  0.5f,  0.5f), color, glm::vec2(0.0f, 0.0f) },
+        { glm::vec3(-0.5f,  0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) }
+    };
+    mesh.indices = {
+
+    };
+    return mesh;
+}
+
+float Cube::getVolume() const{
+    return (width*height*depth); 
 }

@@ -1,13 +1,16 @@
+//stl 
 #include <iostream>
+#include <filesystem>
+
+
+//externals
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
-// #include <Core/Engine.hpp>
-// #include <Core/Window.hpp>
 
-
+//custom headers 
 #include <Core/Scene/Object.hpp>
-#include <filesystem>
 #include <Core/Shader.hpp>
+#include <Core/Renderer.hpp>
 
 using namespace std; 
 
@@ -66,64 +69,36 @@ int main()
     }    
 
     
-    // float vertices[] = {
-    //     -0.5f, -0.5f, 0.0f, 
-    //     0.5f, -0.5f, 0.0f, 
-    //     0.0f, 0.5f, 0.0f
-    // }; 
-    glm::vec3 v0(-0.5f, -0.5f, 0.0f); 
-    glm::vec3 v1(0.5f, -0.5f, 0.0f);
-    glm::vec3 v2(0.0f, 0.5f, 0.0f);
-    Triangle t1(v0,v1,v2, BLUE);
-    Mesh triangleMesh = t1.generateMesh();
-    //convert Mesh to valid vertices 
-    glm::vec4 c1 = t1.getColor(); 
-    cout << "color components" << "r" << c1.r << "g" << c1.g << "b" << c1.b << "a" << c1.a << endl;
-
-    GLuint VBO; 
-    GLuint VAO;
-    glGenBuffers(1, &VBO); 
-    glGenVertexArrays(1, &VAO); 
-    
-    glBindVertexArray(VAO);
-
-    glBindBuffer(GL_ARRAY_BUFFER, VBO); 
-    glBufferData(GL_ARRAY_BUFFER, sizeof(t1.generateMesh().vertices) * sizeof(Vertex), triangleMesh.vertices.data(), GL_STATIC_DRAW);
-
-    // aPosition 
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, Vertex::position)); 
+    auto cube = std::make_unique<Cube>(5.0f,5.0f,5.0f, GREEN);
    
-    // aColor 
-    glEnableVertexAttribArray(1);
-    glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, Vertex::color)); 
+    //Create texture 
+    //path to texture: external\Textures\MATERIALSTexturePack\PNGTextures\1.png
+    Texture2D texture0 = Texture2D("external\\Textures\\MATERIALSTexturePack\\PNGTextures\\1.png", 400, 400, 3); 
+    Texture2D texture1 = Texture2D("external\\Textures\\funny\\awesomeface.png", 400, 400, 3); 
+    texture0.setWrapping(GL_CLAMP_TO_EDGE); 
 
-    // aTexcoord
-    glEnableVertexAttribArray(2);
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, Vertex::texcoord)); 
-    
-    
-    Shader shader("Shaders/vertex_shader.vs", "Shaders/fragment_shader.fs"); 
-    
-    
-    PrintWorkingDirectory(); 
+    _3DRenderer renderer;
+    renderer.addObject(std::move(cube));
+
+    renderer.setShader("Shaders/3D_Cube_Shader.vs", "Shaders/fragment_shader.fs"); 
+    renderer.useShader();
+
     glViewport(0, 0, 800, 600);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);  
-    
     
     while(!glfwWindowShouldClose(window))
     {
         processInput(window);
+        glEnable(GL_DEPTH_TEST); 
 
         glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
-        
-        shader.use(); 
-        glBindVertexArray(VAO);
-        glDrawArrays(GL_TRIANGLES,0,3);
+
+        renderer.draw(); 
 
         glfwSwapBuffers(window);
         glfwPollEvents();    
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     }
 
     glfwTerminate();

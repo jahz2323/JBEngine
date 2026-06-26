@@ -2,14 +2,19 @@
 
 in vec4 vColor; 
 in vec2 vTexcoord; 
+in float vColorScalar; 
 
-uniform sampler2D uTexture; 
+
+uniform sampler2D texture0; 
+uniform sampler2D texture1; 
+
 
 out vec4 FragColor;
 
 void main()
 {
-    //FragColor = texture(uTexture, vTexcoord) * vColor; 
-    FragColor = vColor; 
+    FragColor = mix(texture(texture1, vTexcoord), texture(texture0, vTexcoord), 0.8); 
+    //FragColor = vColor* vColorScalar; 
+  
     //FragColor = vec4(1.0f, 0.0f,0.0f, 1.0f); 
 }

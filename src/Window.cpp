@@ -51,5 +51,6 @@ bool Window::isClosed()
 {
     return glfwWindowShouldClose(this->window);
 }
+
 void Window::SwapBuffers(){ glfwSwapBuffers(this->window); }
 void Window::PollEvents(){ glfwPollEvents();}

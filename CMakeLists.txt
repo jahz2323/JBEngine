@@ -10,8 +10,11 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # -----------------------------
 set(SOURCES
     src/main.cpp
-    src/Core/Object.cpp
+    src/Scene/Object.cpp
+    src/Scene/Texture.cpp
+    src/Renderer.cpp
     external/glad/src/glad.c
+    external/Textures/
 )
 
 add_executable(PhysicsSimulation ${SOURCES})
