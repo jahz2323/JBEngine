@@ -20,6 +20,11 @@
 #include <glm/glm/gtc/matrix_transform.hpp>
 #include <glm/glm/gtc/type_ptr.hpp>
 
+enum ObjectStateFlag{
+    DIRTY = true, 
+    CLEAN = false 
+}; 
+
 struct Volume
 { 
     float width, height, depth; 
@@ -34,36 +39,35 @@ struct Color {
     Color(float r, float g,float b, float a) : color(r,g,b,a) {}
 };
 
-enum ObjectStateFlag{
-    DIRTY = true, 
-    CLEAN = false 
-}; 
-
 class Object{
     public:
     glm::vec3 position = glm::vec3(0.0f);
     glm::vec3 rotation = glm::vec3(0.0f);
     glm::vec3 scale = glm::vec3(1.0f);
     protected:
-    std::shared_ptr<Texture> texture; 
-    Mesh mesh; 
+
+    Mesh mesh = Mesh({}, {}, {}); 
     glm::vec4 color; 
     glm::vec2 texcoord; 
     glm::mat4 modelMatrix = glm::mat4(1.0f);
     ObjectStateFlag state = DIRTY; 
+
     public:
-    Object() {}
+    Object() { }
     virtual ~Object() = default; 
-    virtual Mesh generateMesh() = 0; 
-    Mesh& getMesh() {return mesh; }
+    Mesh& getMesh() {return this->mesh; }
     void setColor(const std::string &c);
-    inline std::shared_ptr<Texture> getTexture(){ return this->texture; }
-    void   setTextureCoordinates(std::vector<glm::vec2>& coords); 
+    inline void addTexture(const std::shared_ptr<Texture> &texture) {this->mesh.textures.push_back((texture)); }
+    inline void clearTextures() {this->mesh.textures.clear(); }
+
     inline void setPosition(glm::vec3 pos) { this->position = pos; state = DIRTY; }
     inline void setRotation(glm::vec3 rotation) { this->rotation = rotation; state = DIRTY; }
+    inline void setRotationX(float angle) { this->rotation.x = angle; state = DIRTY; }
+    inline void setRotationY(float angle) { this->rotation.y = angle; state = DIRTY; }
+    inline void setRotationZ(float angle) { this->rotation.z = angle; state = DIRTY; }
     inline void setScale(glm::vec3 scale) { this->scale = scale; state = DIRTY; }
-    inline void setTexture(std::shared_ptr<Texture> tex){this->texture = tex; }
     inline void setModelMatrix(glm::mat4 &mat4){this->modelMatrix=mat4;}
+
     inline glm::vec3 getPosition() const {return this->position; }
     inline glm::vec3 getScale() const {return this->scale;}
     inline glm::vec3 getRotation() const {return this->rotation;}
@@ -74,24 +78,17 @@ class Object{
 class Shape3D : public Object 
 {
     public: 
-    Shape3D(std::string c)
-    {
-        this->color = (Color::convertFromASCII(c)); 
-    }
+    Shape3D(const std::string c){this->color = (Color::convertFromASCII(c)); }
     virtual ~Shape3D() = default;
     virtual float getVolume() const= 0;
-    virtual Mesh generateMesh() =0;
 }; 
 
 class Shape2D : public Object {
     public: 
-    Shape2D(std::string c){
-        this->color = (Color::convertFromASCII(c));
-    } 
+    Shape2D(const std::string c) { this->color = (Color::convertFromASCII(c));} 
     virtual ~Shape2D() = default; 
     virtual float getArea()= 0; 
     virtual float getPerimeter()= 0; 
-    virtual Mesh generateMesh() = 0; 
 }; 
 
 class Square : public Shape2D {
@@ -99,13 +96,31 @@ class Square : public Shape2D {
     float width; 
     float height;
     public: 
-    Square(float size, std::string c) : width(size), height(size), Shape2D(c) {}
+    Square(float size, const std::string c) : width(size), height(size), Shape2D(c) 
+    {
+        this->mesh.vertices.reserve(6); 
+        this->mesh.indices.reserve(6); 
+        float w = this->getWidth(); 
+        float h = this->getHeight();
+        this->mesh.vertices = {
+                {glm::vec3(-w, -h, 0.0f), color, glm::vec2(0,0)},
+                {glm::vec3( w, -h, 0.0f), color, glm::vec2(1,0)},
+                {glm::vec3( w,  h, 0.0f),  color, glm::vec2(1,1)},
+                {glm::vec3(-w,  -h, 0.0f), color, glm::vec2(0,0)},
+                {glm::vec3(w,  h, 0.0f), color, glm::vec2(0,1)},
+                {glm::vec3(-w,  h, 0.0f), color, glm::vec2(1,0)}
+            };
+        this->mesh.indices = { 
+            0,1,2, 
+            3,4,5
+        }; 
+        this->mesh.setupMesh();
+    }
     ~Square() = default; 
     float getWidth(); 
     float getHeight(); 
     float getArea(); 
     float getPerimeter(); 
-    Mesh generateMesh();
 };
 
 class Circle : public Shape2D { 
@@ -113,12 +128,33 @@ class Circle : public Shape2D {
     float radius; 
     int faces;
     public:  
-    Circle(float r, int f, std::string c): radius(r), faces(f), Shape2D(c) {}
+    Circle(float r, int f, const std::string c): radius(r), faces(f), Shape2D(c) {
+        this->mesh.vertices.reserve(this->faces + 1);
+
+        // Center point vertex
+        this->mesh.vertices.emplace_back(glm::vec3(0.0f), color, texcoord);
+    
+        for (int start = 0; start < this->faces; start++) {
+            float theta = 2.0f * glm::pi<float>() * start / this->faces; 
+            float x = this->radius * cosf(theta); 
+            float y = this->radius * sinf(theta); 
+            
+            this->mesh.vertices.emplace_back(glm::vec3(x, y, 0.0f), color, texcoord);
+        }
+
+        // Generate indices for the fan layout
+        this->mesh.indices.reserve(this->faces * 3);
+        for (int i = 1; i <= this->faces; i++) {
+            this->mesh.indices.push_back(0);
+            this->mesh.indices.push_back(i);
+            this->mesh.indices.push_back((i % this->faces) + 1);
+        }
+        this->mesh.setupMesh();
+    }
     ~Circle() = default; 
     float getArea(); 
     float getPerimeter(); 
     float getRadius(); 
-    Mesh generateMesh(); 
     inline void Set_Radius(float radius) {this->radius = radius; }
 }; 
 
@@ -128,21 +164,93 @@ class Triangle : public Shape2D {
     glm::vec3 v1; 
     glm::vec3 v2; 
     public:
-    Triangle(glm::vec3 v0, glm::vec3 v1, glm::vec3 v2, std::string c) : v0(v0), v1(v1), v2(v2), 
-    Shape2D(c)  {}
+    Triangle(glm::vec3 v0, glm::vec3 v1, glm::vec3 v2, const std::string c) : v0(v0), v1(v1), v2(v2), Shape2D(c)  
+    {
+        this->mesh.vertices.reserve(3);
+        this->mesh.indices.reserve(3); 
+        this->mesh.vertices = {
+            {v0, color,{0,0}},
+            {v1, color,{1,0}},
+            {v2, color,{0,1}}
+        }; 
+        this->mesh.indices = {
+            0,1,2
+        }; 
+        this->mesh.setupMesh();
+    }
     ~Triangle() = default; 
     float getArea(); 
-    float getPerimeter(); 
-    Mesh generateMesh(); 
+    float getPerimeter();
 };
 
 class Cube: public Shape3D { 
     protected:
     float width, height, depth; 
     public: 
-    Cube(float width, float height, float depth, std::string c) : width(width), height(height), depth(depth), 
-    Shape3D(c) {}
+    Cube(float width, float height, float depth, const std::string c) : width(width), height(height), depth(depth), Shape3D(c) 
+    {
+        setScale(glm::vec3(width,height,depth)); 
+        this->mesh.vertices.reserve(24); 
+        this->mesh.indices.reserve(36); 
+        this->mesh.vertices = {
+            // Back Face (Positions, Color, TexCoords)
+            { glm::vec3( 0.5f, -0.5f, -0.5f), color, glm::vec2(1.0f, 0.0f) },
+            { glm::vec3(-0.5f, -0.5f, -0.5f), color, glm::vec2(0.0f, 0.0f) },
+            { glm::vec3( 0.5f,  0.5f, -0.5f), color, glm::vec2(1.0f, 1.0f) },
+            { glm::vec3( 0.5f,  0.5f, -0.5f), color, glm::vec2(1.0f, 1.0f) },
+            { glm::vec3(-0.5f,  0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) },
+            { glm::vec3(-0.5f, -0.5f, -0.5f), color, glm::vec2(0.0f, 0.0f) },
+
+            // Front Face
+            { glm::vec3(-0.5f, -0.5f,  0.5f), color, glm::vec2(0.0f, 0.0f) },
+            { glm::vec3( 0.5f, -0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+            { glm::vec3( 0.5f,  0.5f,  0.5f), color, glm::vec2(1.0f, 1.0f) },
+            { glm::vec3( 0.5f,  0.5f,  0.5f), color, glm::vec2(1.0f, 1.0f) },
+            { glm::vec3(-0.5f,  0.5f,  0.5f), color, glm::vec2(0.0f, 1.0f) },
+            { glm::vec3(-0.5f, -0.5f,  0.5f), color, glm::vec2(0.0f, 0.0f) },
+
+            // Left Face
+            { glm::vec3(-0.5f,  0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+            { glm::vec3(-0.5f,  0.5f, -0.5f), color, glm::vec2(1.0f, 1.0f) },
+            { glm::vec3(-0.5f, -0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) },
+            { glm::vec3(-0.5f, -0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) },
+            { glm::vec3(-0.5f, -0.5f,  0.5f), color, glm::vec2(0.0f, 0.0f) },
+            { glm::vec3(-0.5f,  0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+
+            // Right Face
+            { glm::vec3( 0.5f,  0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+            { glm::vec3( 0.5f,  0.5f, -0.5f), color, glm::vec2(1.0f, 1.0f) },
+            { glm::vec3( 0.5f, -0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) },
+            { glm::vec3( 0.5f, -0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) },
+            { glm::vec3( 0.5f, -0.5f,  0.5f), color, glm::vec2(0.0f, 0.0f) },
+            { glm::vec3( 0.5f,  0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+
+            // Bottom Face
+            { glm::vec3(-0.5f, -0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) },
+            { glm::vec3( 0.5f, -0.5f, -0.5f), color, glm::vec2(1.0f, 1.0f) },
+            { glm::vec3( 0.5f, -0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+            { glm::vec3( 0.5f, -0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+            { glm::vec3(-0.5f, -0.5f,  0.5f), color, glm::vec2(0.0f, 0.0f) },
+            { glm::vec3(-0.5f, -0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) },
+
+            // Top Face
+            { glm::vec3(-0.5f,  0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) },
+            { glm::vec3( 0.5f,  0.5f, -0.5f), color, glm::vec2(1.0f, 1.0f) },
+            { glm::vec3( 0.5f,  0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+            { glm::vec3( 0.5f,  0.5f,  0.5f), color, glm::vec2(1.0f, 0.0f) },
+            { glm::vec3(-0.5f,  0.5f,  0.5f), color, glm::vec2(0.0f, 0.0f) },
+            { glm::vec3(-0.5f,  0.5f, -0.5f), color, glm::vec2(0.0f, 1.0f) }
+        };
+        this->mesh.indices = {
+            0, 1, 2, 3, 4, 5,       // Back Face
+            6, 7, 8, 9, 10, 11,     // Front Face
+            12, 13, 14, 15, 16, 17, // Left Face
+            18, 19, 20, 21, 22, 23, // Right Face
+            24, 25, 26, 27, 28, 29, // Bottom Face
+            30, 31, 32, 33, 34, 35   // Top Face
+        };
+        this->mesh.setupMesh();
+    }
     ~Cube() = default; 
-    Mesh generateMesh() override ; 
     float getVolume() const override; 
 }; 

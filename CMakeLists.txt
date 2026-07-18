@@ -10,8 +10,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # -----------------------------
 set(SOURCES
     src/main.cpp
-    src/Scene/Object.cpp
     src/Scene/Texture.cpp
+    src/Scene/Mesh.cpp
+    src/Scene/Object.cpp
     src/Renderer.cpp
     external/glad/src/glad.c
     external/Textures/

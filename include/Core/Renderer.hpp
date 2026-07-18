@@ -16,8 +16,8 @@
 // #include <Core/Window.hpp>
 
 struct Transforms {
-    glm::mat4 viewMatrix = glm::mat4(1.0); 
-    glm::mat4 projectionMatrix = glm::mat4(1.0); 
+    glm::mat4 viewMatrix = glm::mat4(0.0); 
+    glm::mat4 projectionMatrix = glm::mat4(0.0); 
 };     
 
 class Renderer {
@@ -25,27 +25,22 @@ class Renderer {
     // Window window; 
     protected:
     GLuint m_VBO, m_VAO, m_EBO; 
-
-    Transforms transforms; 
     std::vector<std::unique_ptr<Object>> objects; // store objects to draw 
     std::vector<Vertex> batchVertices;
     std::vector<int> batchIndices;
-    
     std::unique_ptr<Shader> shader;
 
+    public:
+    Transforms transforms; 
     public:
     //constructor and destructor 
     Renderer(); 
     virtual ~Renderer(); 
 
     //class methods 
-    virtual void setup() = 0; 
-    virtual void combineMeshes()= 0;
     virtual void setShader(const char *vs, const char *fs)=0; 
-    virtual void draw() =0;
-    void drawMesh(Mesh &mesh);
+    virtual void Render() =0;
     void addObject(std::unique_ptr<Object> obj){this->objects.push_back(std::move(obj)); }; 
-    void deleteObject(int ObjId){this->objects.erase(objects.begin()+ObjId); }
   
     // shader related methods     
     void setUniform1i(GLuint shaderID, const char * label, int value); 
@@ -56,22 +51,18 @@ class Renderer {
 
 class _2DRenderer : public Renderer{ 
     public: 
-    _2DRenderer(); 
-    ~_2DRenderer(); 
+    _2DRenderer(){}
+    ~_2DRenderer() = default;
 
-    void combineMeshes();
-    void setup(); 
     void setShader(const char *vs, const char *fs); 
-    void draw(); 
+    void Render(); 
 };  
 
 class _3DRenderer : public Renderer{
     public: 
-    _3DRenderer(); 
-    ~_3DRenderer(); 
+    _3DRenderer(){}
+    ~_3DRenderer() = default;
 
-    void combineMeshes(); 
-    void setup(); 
     void setShader(const char *vs, const char *fs); 
-    void draw(); 
+    void Render(); 
 };

@@ -13,7 +13,7 @@ out vec4 FragColor;
 
 void main()
 {
-    FragColor = mix(texture(texture1, vTexcoord), texture(texture0, vTexcoord), 0.8); 
+    FragColor = mix(texture(texture1, vTexcoord), texture(texture0, vTexcoord), 0.4) * vColor; 
     //FragColor = vColor* vColorScalar; 
   
     //FragColor = vec4(1.0f, 0.0f,0.0f, 1.0f); 

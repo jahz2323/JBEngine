@@ -4,7 +4,7 @@
 #include <iostream> 
 
 
-Texture2D::Texture2D(const char *path, int width, int height, int nChannels)
+Texture2D::Texture2D(const std::string name, const char *path, int width, int height, int nChannels)
 {   
     std::cout << "Attempting to load texture at : " << path << std::endl;
     //check if width and height match the image dimensions 
@@ -17,11 +17,12 @@ Texture2D::Texture2D(const char *path, int width, int height, int nChannels)
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
     unsigned char *data = stbi_load(path, &width, &height, &nChannels, 0); 
     if (data){
+        this->type = name;
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
         glGenerateMipmap(GL_TEXTURE_2D);
     }
     else{
-        std::cout << "Failed to load texture " << std::endl; 
+        std::cout << "Failed to load texture " << name << std::endl; 
     }
     stbi_image_free(data);
 }

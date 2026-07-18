@@ -1,12 +1,12 @@
 #pragma once
 #include <glad/glad.h>
-
+#include <string>
 
 class Texture 
 { 
-    protected:
-    GLuint texture; 
     public:
+    GLuint texture; 
+    std::string type;
     Texture() {}
     ~Texture() = default;
     virtual void bind(unsigned int unit) = 0;
@@ -16,7 +16,7 @@ class Texture
 class Texture2D : public Texture 
 {
     public:
-    Texture2D(const char *path, int width, int height, int nChannels);
+    Texture2D(const std::string name, const char *path, int width, int height, int nChannels);
     void bind(unsigned int unit) override;
     void setWrapping(GLenum method);
 };
@@ -24,7 +24,7 @@ class Texture2D : public Texture
 
 class Texture3D 
 {
-    Texture3D(const char *path, int width, int height, int nChannels);
+    Texture3D(const std::string name, const char *path, int width, int height, int nChannels);
     void bind(unsigned int unit);
     void setWrapping(GLenum method);
 };

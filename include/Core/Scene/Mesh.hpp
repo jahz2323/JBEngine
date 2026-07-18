@@ -4,6 +4,10 @@
 #include <glm/glm/vec3.hpp> // glm::vec3
 #include <glm/glm/vec4.hpp>
 #include <vector>
+#include <Core/Scene/Texture.hpp>
+#include <Core/Shader.hpp>
+#include <memory>
+
 struct Vertex {
     glm::vec3 position; // 3floats 96bits 12 bytes
     glm::vec4 color; // 4 floats - 16bytes
@@ -12,9 +16,18 @@ struct Vertex {
     {}
 }; //40 bytes per vertex 
 
-struct Mesh {
+class Mesh {
+    public:
+    GLuint VAO, VBO, EBO;
     std::vector<Vertex> vertices; 
     std::vector<uint32_t> indices; 
+    std::vector<std::shared_ptr<Texture>> textures;
+    Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, std::vector<std::shared_ptr<Texture>> textures) : vertices(vertices), indices(indices), textures(textures) 
+    { 
+        setupMesh();
+    }
+    void Draw(Shader &shader);
+    void setupMesh(); 
 }; 
 
 struct GPUMesh {
