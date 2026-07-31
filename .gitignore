@@ -72,3 +72,7 @@ Testing/
 *-workspace* 
 external/
 *.cmake
+
+./external/include**
+./external/lib**
+./external/bin**

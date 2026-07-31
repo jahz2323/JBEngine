@@ -1,37 +1,45 @@
 cmake_minimum_required(VERSION 3.20)
-project(PhysicsSimulation)
+project(PhysicsSimulationEngine LANGUAGES C CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# -----------------------------
-# Sources
-# -----------------------------
-set(SOURCES
-    src/main.cpp
-    src/Scene/Texture.cpp
-    src/Scene/Mesh.cpp
-    src/Scene/Object.cpp
-    src/Renderer.cpp
-    external/glad/src/glad.c
-    external/Textures/
-)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 
-add_executable(PhysicsSimulation ${SOURCES})
-
-target_include_directories(
-    PhysicsSimulation PRIVATE
-    include
-)
-
-find_package(glfw3 REQUIRED)
-
-target_link_libraries(
-    PhysicsSimulation PRIVATE
+include(FetchContent)
+FetchContent_Declare(
     glfw
-    opengl32
-    gdi32
-    user32
+    GIT_REPOSITORY https://github.com/glfw/glfw.git
+    GIT_TAG        3.4 # Latest stable version
+)
+# Disable building GLFW tests and docs to speed up build time
+set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(glfw) # Exposes the target named 'glfw'
+
+add_library(glad STATIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/external/glad/glad.c
+)
+
+target_include_directories(glad PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/external/glad
+)
+
+add_subdirectory(Engine/UserInput)
+add_subdirectory(Engine/Scene)
+add_subdirectory(Engine/Core)
+
+add_executable(GraphicsEngine
+    Sandbox/main.cpp
+)
+
+target_link_libraries(GraphicsEngine
+    PRIVATE
+        Core
 )
 
