@@ -27,12 +27,6 @@ enum ObjectStateFlag
     CLEAN = false
 };
 
-struct Volume
-{
-    float width, height, depth;
-    Volume(float width, float height, float depth) : width(width), height(height), depth(depth) {}
-};
-
 struct Color
 {
     glm::vec4 color;
@@ -44,12 +38,12 @@ struct Color
 
 class Object
 {
-public:
+    public:
     glm::vec3 position = glm::vec3(0.0f);
     glm::vec3 rotation = glm::vec3(0.0f);
     glm::vec3 scale = glm::vec3(1.0f);
 
-protected:
+    protected:
     Mesh mesh = Mesh({}, {}, {});
     glm::vec4 color;
     glm::vec2 texcoord;
@@ -139,16 +133,20 @@ public:
         this->mesh.indices.reserve(6);
         float w = this->getWidth();
         float h = this->getHeight();
-        this->mesh.vertices = {
-            {glm::vec3(-w, -h, 0.0f), color, glm::vec2(0, 0), glm::vec3(0.0f, 0.0f, 1.0f)},
-            {glm::vec3(w, -h, 0.0f), color, glm::vec2(1, 0), glm::vec3(0.0f, 0.0f, 1.0f)},
-            {glm::vec3(w, h, 0.0f), color, glm::vec2(1, 1), glm::vec3(0.0f, 0.0f, 1.0f)},
-            {glm::vec3(-w, -h, 0.0f), color, glm::vec2(0, 0), glm::vec3(0.0f, 0.0f, 1.0f)},
-            {glm::vec3(w, h, 0.0f), color, glm::vec2(1, 1), glm::vec3(0.0f, 0.0f, 1.0f)},
-            {glm::vec3(-w, h, 0.0f), color, glm::vec2(0, 1), glm::vec3(0.0f, 0.0f, 1.0f)}};
-        this->mesh.indices = {
+        this->mesh.vertices = 
+        {
+            {glm::vec3(-w, -h, 0.0f), color, glm::vec2(0, 0), glm::vec3(0.0f, 1.0f, 0.0f)},
+            {glm::vec3(w, -h, 0.0f), color, glm::vec2(1, 0), glm::vec3(0.0f, 1.0f, 0.0f)},
+            {glm::vec3(w, h, 0.0f), color, glm::vec2(1, 1), glm::vec3(0.0f, 1.0f, 0.0f)},
+            {glm::vec3(-w, -h, 0.0f), color, glm::vec2(0, 0), glm::vec3(0.0f, 1.0f, 0.0f)},
+            {glm::vec3(w, h, 0.0f), color, glm::vec2(1, 1), glm::vec3(0.0f, 1.0f, 0.0f)},
+            {glm::vec3(-w, h, 0.0f), color, glm::vec2(0, 1), glm::vec3(0.0f, 1.0f, 0.0f)}
+        };
+        this->mesh.indices = 
+        {
             0, 1, 2,
-            3, 4, 5};
+            3, 4, 5
+        };
         this->mesh.setupMesh();
     }
     ~Square() = default;
@@ -156,6 +154,17 @@ public:
     float getHeight();
     float getArea();
     float getPerimeter();
+
+    void setVertices(int vert_index, glm::vec3 new_position)
+    {
+        if(vert_index <0 || vert_index >= this->mesh.vertices.size())
+        {
+            std::cerr << "Vertex index out of bounds!" << std::endl;
+            return;
+        }
+        this->mesh.vertices[vert_index].position = new_position;
+        //this->mesh.setupMesh(); // Update the mesh after modifying vertices
+    }
 };
 
 class Circle : public Shape2D
@@ -170,7 +179,7 @@ public:
         this->mesh.vertices.reserve(this->faces + 1);
 
         // Center point vertex
-        this->mesh.vertices.emplace_back(glm::vec3(0.0f), color, texcoord, glm::vec3(0.0f, 0.0f, 1.0f));
+        this->mesh.vertices.emplace_back(glm::vec3(0.0f), color, glm::vec2(0.5f, 0.5f), glm::vec3(0.0f, 0.0f, 1.0f));
 
         for (int start = 0; start < this->faces; start++)
         {
@@ -178,7 +187,7 @@ public:
             float x = this->radius * cosf(theta);
             float y = this->radius * sinf(theta);
 
-            this->mesh.vertices.emplace_back(glm::vec3(x, y, 0.0f), color, texcoord, glm::vec3(0.0f, 0.0f, 1.0f)); // Normal pointing out of the screen
+            this->mesh.vertices.emplace_back(glm::vec3(x, y, 0.0f), color, glm::vec2(0.5f + 0.5f * cosf(theta), 0.5f + 0.5f * sinf(theta)), glm::vec3(0.0f, 0.0f, 1.0f)); // Normal pointing out of the screen
         }
 
         // Generate indices for the fan layout

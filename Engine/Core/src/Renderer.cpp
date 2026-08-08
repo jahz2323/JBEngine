@@ -53,8 +53,11 @@ void _3DRenderer::Render()
             shader->setUniform1f(shader->ID, "uColorScalar",(red_value)); 
             shader->setUniformMat4(shader->ID, "viewMatrix", this->transforms.viewMatrix);
             shader->setUniformMat4(shader->ID, "projectionMatrix", this->transforms.projectionMatrix);
-            shader->setUniformvec3(shader->ID, "light_color", glm::vec3(1.0f, 1.0f, 1.0f));
-            shader->setUniformvec3(shader->ID, "light_position", glm::vec3(1.2f, 1.0f, 2.0f));
+            shader->setUniform1f(shader->ID, "time", timevalue); // Set the time uniform for the shader
+            for (const auto &light : this->lights) {
+                shader->setUniformvec3(shader->ID, "light_color", light->getColor());
+                shader->setUniformvec3(shader->ID, "light_position", light->getPosition());
+            }
 
             currently_bound_shader = shader; // Update the currently bound shader
         }

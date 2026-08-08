@@ -13,6 +13,7 @@
 #include <memory> 
 #include "Shader.hpp"
 #include "Object.hpp"
+#include "Light.hpp"
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
@@ -28,7 +29,10 @@ class Renderer {
     // Window window; 
     protected:
     GLuint m_VBO, m_VAO, m_EBO; 
+    
     std::vector<std::unique_ptr<Object>> objects; // store objects to draw 
+    std::vector<std::unique_ptr<Light>> lights; // store lights to draw
+
     std::vector<Vertex> batchVertices;
     std::vector<int> batchIndices;
 
@@ -42,6 +46,7 @@ class Renderer {
     //class methods 
     virtual void Render() =0;
     void addObject(std::unique_ptr<Object> obj){this->objects.push_back(std::move(obj)); }; 
+    void addLight(std::unique_ptr<Light> light){this->lights.push_back(std::move(light)); };
 }; 
 
 class _2DRenderer : public Renderer{ 
