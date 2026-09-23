@@ -32,8 +32,6 @@ extern const int WINDOW_HEIGHT = 600;
 
 #include "DynamicBodies.hpp"
 
-//Include LoggingSystem from outside of the project directory
-#include "LoggingSystem.hpp"
 
 void PrintWorkingDirectory()
 {
@@ -97,7 +95,10 @@ void custom_scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
 
 int main()
 {
-     
+    //Renderer
+    _3DRenderer renderer;
+    
+    
     glfwInit();
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -142,21 +143,56 @@ int main()
     Camera camera(glm::vec3(0.0f,0.0f,3.0f)); 
     float lastframe =0.0f; 
     
+
     //Create texture 
     //path to texture: external\Textures\MATERIALSTexturePack\PNGTextures\1.png
     Texture2D texture0 = Texture2D("default_texture", "external\\Textures\\MATERIALSTexturePack\\PNGTextures\\1.png", 400, 400, 3); 
     Texture2D texture1 = Texture2D("happy_face", "external\\Textures\\funny\\awesomeface.png", 400, 400, 3); 
     Texture2D texture2 = Texture2D("Ice_Texture", "external\\Textures\\MATERIALSTexturePack\\PNGTextures\\4.png", 400, 400, 3);
-    texture0.setWrapping(GL_CLAMP_TO_EDGE); 
-    texture2.setWrapping(GL_REPEAT);
-
-    _3DRenderer renderer;
-
+    Texture2D Diffuse_texture = Texture2D("texture_diffuse", "external\\Textures\\opengl_tutorial\\container2.png", 500, 500, 3); // can use enum here to specify texture type 
+    Texture2D Specular_texture = Texture2D("texture_specular", "external\\Textures\\opengl_tutorial\\container2_specular.png", 500, 500, 3); // can use enum here to specify texture type
+  
     // Shaders 
     std::shared_ptr<Shader> Object_shader = std::make_shared<Shader>("external/Shaders/vertex_shader.vs", "external/Shaders/fragment_shader.fs");
     std::shared_ptr<Shader> Light_shader = std::make_shared<Shader>("external/Shaders/vertex_shader.vs", "external/Shaders/light_shader.fs");
     std::shared_ptr<Shader> Wave_shader = std::make_shared<Shader>("external/Shaders/water.vs", "external/Shaders/water.fs");
     
+    MaterialManager materialManager;
+    renderer.setMaterialManager(&materialManager); //IMPORTANT: Set the material manager for the renderer
+    materialManager.createMaterial("default_material", 
+        Object_shader, 
+        { std::make_shared<Texture2D>(texture0) }, 
+        glm::vec3(0.2f, 0.2f, 0.2f), glm::vec3(0.5f, 0.5f, 0.5f), glm::vec3(1.0f, 1.0f, 1.0f),5.0f);
+
+    materialManager.createMaterial("water_material", 
+        Wave_shader, 
+        { std::make_shared<Texture2D>(texture2) }, 
+        glm::vec3(0.2f, 0.2f, 0.2f), glm::vec3(0.5f, 0.5f, 0.5f), glm::vec3(1.0f, 1.0f, 1.0f), 100.0f);
+    
+    materialManager.createMaterial("light_material", 
+        Light_shader, 
+        { std::make_shared<Texture2D>(texture1) }, 
+        glm::vec3(0.2f, 0.2f, 0.2f), glm::vec3(0.5f, 0.5f, 0.5f), glm::vec3(1.0f, 1.0f, 1.0f), 100.0f);
+    materialManager.createMaterial("Emerald",
+        Object_shader, 
+        { std::make_shared<Texture2D>(texture1), std::make_shared<Texture2D>(Diffuse_texture), std::make_shared<Texture2D>(Specular_texture) }, 
+        glm::vec3(0.0215f, 0.1745f, 0.0215f), glm::vec3(0.07568f, 0.61424f, 0.07568f), glm::vec3(0.633f, 0.727811f, 0.633f), 76.8f
+    );
+    materialManager.createMaterial("Gold",
+        Object_shader, 
+        { std::make_shared<Texture2D>(texture1), std::make_shared<Texture2D>(Diffuse_texture), std::make_shared<Texture2D>(Specular_texture) }, 
+        glm::vec3(0.24725f, 0.1995f, 0.0745f), glm::vec3(0.75164f, 0.60648f, 0.22648f), glm::vec3(0.628281f, 0.555802f, 0.366065f), 51.2f
+    );
+
+    MaterialID defaultMaterialID = materialManager.getMaterialID("default_material");
+    MaterialID waterMaterialID = materialManager.getMaterialID("water_material");
+    MaterialID lightMaterialID = materialManager.getMaterialID("light_material");
+    MaterialID emeraldMaterialID = materialManager.getMaterialID("Emerald");
+    MaterialID goldMaterialID = materialManager.getMaterialID("Gold");
+
+    std::cout << "Material setup complete...." << std::endl;
+    std::cout << "Creating Objects..." << std::endl;
+
     glm::vec3 cubePositions[] = {
         glm::vec3( 0.0f,  0.0f,  0.0f), 
         glm::vec3( 2.0f,  5.0f, -15.0f), 
@@ -170,50 +206,59 @@ int main()
         glm::vec3(-1.3f,  1.0f, -1.5f)  
     };
 
+
     for(int i=0; i < std::size(cubePositions); ++i){
         unique_ptr<Cube> cube = std::make_unique<Cube>(1.0f,1.0f,1.0f, GREEN);
-        if (i % 3==0){cube->setColor(BLUE);}
+        if (i % 2 == 0){cube->setMaterialID(emeraldMaterialID);} // Assign the emerald material to even-indexed cubes
+        else {cube->setMaterialID(goldMaterialID);} // Assign the gold material to odd-indexed cubes
         cube->setPosition(cubePositions[i]); 
-        cube->addTexture(std::make_unique<Texture2D>(texture1));
-        
-        // set Shader 
-        cube->setShader(Object_shader);
         renderer.addObject(std::move(cube));
     }
     
     // create Wave2D object
     unique_ptr<Wave2D> wave = std::make_unique<Wave2D>(50,50, 1.0f, BLUE);
-    wave->setPosition(glm::vec3(-25.0f, -25.0f, 0.0f)); // Center the wave in the scene
+    Wave2D* wavePtr = wave.get(); // Store the raw pointer to the wave object
+    wave->setPosition(glm::vec3(-10.0f, -5.0f, 0.0f)); // Center the wave in the scene
     wave->setRotation(glm::vec3(-90.0f, 0.0f, 0.0f)); // Rotate the wave to lie flat on the X-Y plane
-    wave->setShader(Wave_shader);
-    wave->addTexture(std::make_unique<Texture2D>(texture2));
-    renderer.addObject(std::move(wave));
-
-    // set a target circle for the point light to follow
-    unique_ptr<Circle> targetCircle = std::make_unique<Circle>(1.0f, 5, BLUE);
-    Circle* targetCirclePtr = targetCircle.get(); // Store the raw pointer to the target circle
-    targetCircle->setPosition(glm::vec3(0.0f, 0.0f, 0.0f));
-    targetCircle->setShader(Object_shader);
-    targetCircle->addTexture(std::make_unique<Texture2D>(texture0));
-  
-    renderer.addObject(std::move(targetCircle));
-
+    wave->setMaterialID(waterMaterialID); // Assign the water material to the wave
     
-    //Light Source - using a cube to represent the light source
-    unique_ptr<PointLight> pointLight = std::make_unique<PointLight>(glm::vec3(1.2f, 1.0f, 2.0f), glm::vec3(1.0f, 1.0f, 1.0f), 1.0f);
-    unique_ptr<Cube> lightSource = std::make_unique<Cube>(1.0f,1.0f,1.0f, SILVER);
-    lightSource->setPosition(glm::vec3(1.2f, 1.0f, 2.0f));
-    lightSource->setShader(Light_shader);
-    Cube* lightSourcePtr = lightSource.get(); // Store the raw pointer to the light source
-    PointLight* pointLightPtr = pointLight.get(); // Store the raw pointer to the point light
-    renderer.addObject(std::move(lightSource));
-    renderer.addLight(std::move(pointLight));
+    // set a target circle for the point light to follow
+    unique_ptr<Circle> targetCircle = std::make_unique<Circle>(1.0f, 20, BLUE);
+    Circle* targetCirclePtr = targetCircle.get(); // Store the raw pointer to the target circle
+    targetCircle->setMaterialID(defaultMaterialID); // Assign the default material to the target circle
+    targetCircle->setPosition(glm::vec3(0.0f, 10.0f, 0.0f));
+    
+    //create a static point light in the scene
+    unique_ptr<PointLight> CubeLight = std::make_unique<PointLight>(
+        glm::vec3(0.0f, 0.0f, 2.0f), // Position of the light
+        glm::vec3(0.0f, 0.0f, 0.0f), // Target position of the light
+        glm::vec3(1.0f, 1.0f, 1.0f), // Color of the light
+        glm::vec3(0.5f, 0.5f, 0.5f), // Ambient component
+        glm::vec3(0.5f, 0.5f, 0.5f), // Diffuse component
+        glm::vec3(1.0f, 1.0f, 1.0f), // Specular component
+        1.0f
+    );
+    unique_ptr<Cube> CubeLightObject = std::make_unique<Cube>(0.1f,0.1f,0.1f, RED);
+    CubeLightObject->setMaterialID(lightMaterialID); // Assign the light material to the static light source
+    Cube* CubeLightObjectPtr = CubeLightObject.get(); // Store the raw pointer to the cube light object
+    PointLight* CubeLightPtr = CubeLight.get(); // Store the raw pointer to the point light
+
+    renderer.addObject(std::move(wave));
+    renderer.addObject(std::move(targetCircle));
+    renderer.addLight(std::move(CubeLight));
+    renderer.addObject(std::move(CubeLightObject));
+
+
+    std::cout << "Object creation complete..." << std::endl;
+    std::cout << "Starting main loop..." << std::endl;
 
     glViewport(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);  
-    
+    bool isWireframe = false;
     while(!glfwWindowShouldClose(window))
     {   
+        glfwPollEvents(); 
+
         if(firstMouse)
         {
             LastX = mouse.getMousePosition().x;
@@ -223,37 +268,38 @@ int main()
         }
         float currentframe = static_cast<float>(glfwGetTime()); 
         float deltatime = currentframe - lastframe; 
-        lastframe = currentframe; 
-
-        //update wave 
-        wave->update(currentframe); // Update the wave with the current time
-
-        // Update the position of the light source in a circular path
-        glm::vec3 lightPos = lightSourcePtr->getPosition(); // Get the position of the light source
-        lightSourcePtr->setPosition(glm::vec3(40.0f * sin(currentframe), 70.0f * cos(currentframe), 0.0f)); // Update the position of the light source
-        pointLightPtr->setPosition(lightSourcePtr->getPosition()); // Update the position of the point light to match the light source
-        pointLightPtr->setTargetPosition(targetCirclePtr->getPosition()); // Update the target position of the point light
+        lastframe = currentframe;  
         
         //processInput(window);
         if (keyboard.justPressed(GLFW_KEY_ESCAPE)){
             std::cout << "Esc key pressed.. " << std::endl;
             glfwSetWindowShouldClose(window,true); 
         }
-        
+        if (keyboard.justPressed(GLFW_KEY_M)) {
+            isWireframe = !isWireframe;
+            glPolygonMode(GL_FRONT_AND_BACK, isWireframe ? GL_LINE : GL_FILL);
+        }
+        //Proces camera & matrix updates 
         camera.processInput(keyboard, mouse, deltatime); 
-       
+        renderer.transforms.viewMatrix = camera.getViewMatrix();
+        
+        //move cube light in a circular path around the origin
+        float radius = 5.0f; // Radius of the circular path
+        float lightX = radius * cos(currentframe); // Calculate the X position based on the current time
+        float lightY = radius * sin(currentframe); // Calculate the Y position based on the current time
+        CubeLightObjectPtr->setPosition(glm::vec3(lightX, 0.0f, lightY)); // Update the position of the cube light
+        CubeLightPtr->setPosition(glm::vec3(lightX, 0.0f, lightY)); // Update the position of the user camera light
+        CubeLightPtr->setTargetPosition(glm::vec3(0.0f,-5.0f,-2.0f)); // Update the target position of the user camera light
+
+        //Render
         glEnable(GL_DEPTH_TEST); 
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); 
-
-        renderer.transforms.viewMatrix = camera.getViewMatrix();
         renderer.Render(); 
 
         glfwSwapBuffers(window);
-
         keyboard.update();
         mouse.update();
-        glfwPollEvents(); 
     }
 
     glfwTerminate();

@@ -74,11 +74,11 @@ class Wave2D : public DynamicBody, public Shape2D
         this->mesh.vertices.reserve(width * height);
         this->mesh.indices.reserve(width * height * 5); 
 
-        for (int i =0; i<width; i++){
-            for(int j =0; j<height; j++){
-                vec3 position = vec3(i * squareSize, j * squareSize, 0.0f);
+        for (int y =0; y<height; y++){
+            for(int x =0; x<width; x++){
+                vec3 position = vec3(x * squareSize, y * squareSize, 0.0f);
                 vec4 color = this->color;
-                vec2 texcoord = vec2(static_cast<float>(i) / width, static_cast<float>(j) / height);
+                vec2 texcoord = vec2(static_cast<float>(x) / (width - 1), static_cast<float>(y) / (height - 1));
                 vec3 normal = vec3(0.0f, 0.0f, 1.0f);
                 this->mesh.vertices.push_back({position, color, texcoord, normal});
             }
@@ -87,11 +87,11 @@ class Wave2D : public DynamicBody, public Shape2D
         this->mesh.indices.reserve(width*height*6);
 
         int rowStride = width; // Number of vertices in a row
-        for (int i = 0; i < height - 1; i++) {
-            for (int j = 0; j < width - 1; j++) {
-                int bottomleft = i * width +  j; 
+        for (int y = 0; y < height - 1; y++) {
+            for (int x = 0; x < width - 1; x++) {
+                int bottomleft = y * width +  x; 
                 int bottomright = bottomleft + 1;
-                int topleft = i + 1 * width + j;
+                int topleft = (y + 1) * width + x;
                 int topright = topleft + 1;
 
                 this->mesh.indices.push_back(bottomleft);

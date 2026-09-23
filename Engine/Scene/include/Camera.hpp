@@ -17,7 +17,7 @@ class Camera
     private:
         float speed = 0.5f;
         float sensitivity = 0.1f;
-        float yaw = 0.0f; 
+        float yaw = -90.0f; 
         float pitch = 0.0f;
         float roll = 0.0f;
         float fov = 45.0f;   
@@ -34,7 +34,13 @@ class Camera
         }
         inline void setViewMatrix(glm::mat4 &view) {this->m_view= view;}
         inline void setTargetPosition(const glm::vec3 &target) {this->m_front = target;}
+        inline void setPosition(const glm::vec3 &position) {this->m_position = position;}
         inline glm::mat4 getViewMatrix() const {return this->m_view;}
+        inline glm::vec3 getTargetPosition() const {return this->m_front;}
+        inline glm::vec3 getPosition() const {return this->m_position;}
+        inline float getPitch() const {return this->pitch;}
+        inline float getYaw() const {return this->yaw;}
+        
         void updateViewMatrix()
         {
             //Position -> m_position
@@ -65,6 +71,7 @@ class Camera
             );
             this->m_view = rotation_matrix * translation_matrix;
         }
+
         void processMovement(const our::Keyboard &keyboard, float deltatime, float velocity = 0.0f)
         {
             if(velocity == 0.0f){velocity = speed * deltatime;}
@@ -80,13 +87,12 @@ class Camera
         }
         void processInput(const our::Keyboard &keyboard,const our::Mouse &mouse, float deltatime)
         {   
-            
             //calculate cursor offset relative to the current frame 
             glm::vec2 mouse_delta = mouse.getMouseDelta();
-            this->pitch += mouse_delta[1] * this->sensitivity;
+            this->pitch -= mouse_delta[1] * this->sensitivity;
             this->yaw += mouse_delta[0] * this->sensitivity;
-            if (pitch > 120.0f){this->pitch=120.0f;}
-            if (pitch < -120.0f){this->pitch=-120.0f;}
+            if (pitch > 89.0f){this->pitch=89.0f;}
+            if (pitch < -89.0f){this->pitch=-89.0f;}
             glm::vec3 direction;
             direction.x = cos(glm::radians(this->yaw)) * cos(glm::radians(this->pitch));
             direction.y = sin(glm::radians(this->pitch));
@@ -96,5 +102,7 @@ class Camera
             float velocity = speed * deltatime; 
           
             processMovement(keyboard, deltatime, velocity);
+            updateViewMatrix();
         }
+        
 };

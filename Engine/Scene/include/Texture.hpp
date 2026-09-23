@@ -6,7 +6,7 @@ class Texture
 { 
     public:
     GLuint texture; 
-    std::string type;
+    std::string name;
     Texture() {}
     ~Texture() = default;
     virtual void bind(unsigned int unit) = 0;

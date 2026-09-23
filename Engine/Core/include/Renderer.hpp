@@ -19,6 +19,9 @@
 #include <GLFW/glfw3.h>
 // #include "Window.hpp"
 
+//forward declarations 
+class MaterialManager;
+
 struct Transforms {
     glm::mat4 viewMatrix = glm::mat4(0.0); 
     glm::mat4 projectionMatrix = glm::mat4(0.0); 
@@ -28,6 +31,7 @@ class Renderer {
     private:
     // Window window; 
     protected:
+    MaterialManager* materialManager; // Pointer to the material manager
     GLuint m_VBO, m_VAO, m_EBO; 
     
     std::vector<std::unique_ptr<Object>> objects; // store objects to draw 
@@ -45,6 +49,7 @@ class Renderer {
 
     //class methods 
     virtual void Render() =0;
+    void setMaterialManager(MaterialManager* manager) { this->materialManager = manager; }
     void addObject(std::unique_ptr<Object> obj){this->objects.push_back(std::move(obj)); }; 
     void addLight(std::unique_ptr<Light> light){this->lights.push_back(std::move(light)); };
 }; 

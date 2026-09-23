@@ -3,6 +3,7 @@
 // Project includes
 #include "Texture.hpp"
 #include "Mesh.hpp"
+#include "Material.hpp"
 
 // STL
 #include <cmath>
@@ -38,31 +39,26 @@ struct Color
 
 class Object
 {
-    public:
+public:
     glm::vec3 position = glm::vec3(0.0f);
     glm::vec3 rotation = glm::vec3(0.0f);
     glm::vec3 scale = glm::vec3(1.0f);
 
-    protected:
-    Mesh mesh = Mesh({}, {}, {});
+protected:
+    Mesh mesh = Mesh({}, {});
+    MaterialID materialID = DEFAULT_MATERIAL_ID; // Default material ID
+
     glm::vec4 color;
     glm::vec2 texcoord;
     glm::vec3 normal;
     glm::mat4 modelMatrix = glm::mat4(1.0f);
     ObjectStateFlag state = DIRTY;
 
-    std::shared_ptr<Shader> shader = nullptr; // Object-specific shader, can be nullptr if not set
 public:
-    Object() {}
+    Object() = default;
     virtual ~Object() = default;
     Mesh &getMesh() { return this->mesh; }
     void setColor(const std::string &c);
-
-    inline void setShader(std::shared_ptr<Shader> shader) { this->shader = shader; }
-    inline Shader *getShader() const { return shader.get(); }
-
-    inline void addTexture(const std::shared_ptr<Texture> &texture) { this->mesh.textures.push_back((texture)); }
-    inline void clearTextures() { this->mesh.textures.clear(); }
 
     inline void setPosition(glm::vec3 pos)
     {
@@ -94,12 +90,18 @@ public:
         this->scale = scale;
         state = DIRTY;
     }
+    inline void setMaterialID(MaterialID id)
+    {
+        this->materialID = id;
+    }
 
+    inline MaterialID getMaterialID() const { return this->materialID; }
     inline glm::vec3 getPosition() const { return this->position; }
     inline glm::vec3 getScale() const { return this->scale; }
     inline glm::vec3 getRotation() const { return this->rotation; }
     inline glm::vec3 getNormal() const { return this->normal; }
     inline glm::vec4 getColor() const { return color; }
+
     glm::mat4 getModelMatrix();
 };
 
@@ -133,20 +135,24 @@ public:
         this->mesh.indices.reserve(6);
         float w = this->getWidth();
         float h = this->getHeight();
-        this->mesh.vertices = 
+        if (w <= 0 || h <= 0 || (w != h))
         {
-            {glm::vec3(-w, -h, 0.0f), color, glm::vec2(0, 0), glm::vec3(0.0f, 1.0f, 0.0f)},
-            {glm::vec3(w, -h, 0.0f), color, glm::vec2(1, 0), glm::vec3(0.0f, 1.0f, 0.0f)},
-            {glm::vec3(w, h, 0.0f), color, glm::vec2(1, 1), glm::vec3(0.0f, 1.0f, 0.0f)},
-            {glm::vec3(-w, -h, 0.0f), color, glm::vec2(0, 0), glm::vec3(0.0f, 1.0f, 0.0f)},
-            {glm::vec3(w, h, 0.0f), color, glm::vec2(1, 1), glm::vec3(0.0f, 1.0f, 0.0f)},
-            {glm::vec3(-w, h, 0.0f), color, glm::vec2(0, 1), glm::vec3(0.0f, 1.0f, 0.0f)}
-        };
-        this->mesh.indices = 
-        {
-            0, 1, 2,
-            3, 4, 5
-        };
+            std::cerr << "Error: Width and Height must be positive values and equal." << std::endl;
+            return;
+        }
+
+        this->mesh.vertices =
+            {
+                {glm::vec3(-w, -h, 0.0f), color, glm::vec2(0, 0), glm::vec3(0.0f, 1.0f, 0.0f)},
+                {glm::vec3(w, -h, 0.0f), color, glm::vec2(1, 0), glm::vec3(0.0f, 1.0f, 0.0f)},
+                {glm::vec3(w, h, 0.0f), color, glm::vec2(1, 1), glm::vec3(0.0f, 1.0f, 0.0f)},
+                {glm::vec3(-w, -h, 0.0f), color, glm::vec2(0, 0), glm::vec3(0.0f, 1.0f, 0.0f)},
+                {glm::vec3(w, h, 0.0f), color, glm::vec2(1, 1), glm::vec3(0.0f, 1.0f, 0.0f)},
+                {glm::vec3(-w, h, 0.0f), color, glm::vec2(0, 1), glm::vec3(0.0f, 1.0f, 0.0f)}};
+        this->mesh.indices =
+            {
+                0, 1, 2,
+                3, 4, 5};
         this->mesh.setupMesh();
     }
     ~Square() = default;
@@ -157,13 +163,13 @@ public:
 
     void setVertices(int vert_index, glm::vec3 new_position)
     {
-        if(vert_index <0 || vert_index >= this->mesh.vertices.size())
+        if (vert_index < 0 || vert_index >= this->mesh.vertices.size())
         {
             std::cerr << "Vertex index out of bounds!" << std::endl;
             return;
         }
         this->mesh.vertices[vert_index].position = new_position;
-        //this->mesh.setupMesh(); // Update the mesh after modifying vertices
+        // this->mesh.setupMesh(); // Update the mesh after modifying vertices
     }
 };
 

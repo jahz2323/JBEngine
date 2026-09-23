@@ -52,6 +52,7 @@ add_subdirectory(Engine/Memory)
 add_executable(EngineTests
     Sandbox/profile.cpp
 )
+
 target_link_libraries(
     EngineTests
     PRIVATE

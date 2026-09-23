@@ -17,7 +17,8 @@ Texture2D::Texture2D(const std::string name, const char *path, int width, int he
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
     unsigned char *data = stbi_load(path, &width, &height, &nChannels, 0); 
     if (data){
-        this->type = name;
+        std::cout << "Successfully loaded texture: " << name << std::endl;
+        this->name = name;
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
         glGenerateMipmap(GL_TEXTURE_2D);
     }
